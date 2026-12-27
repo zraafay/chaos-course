@@ -1,0 +1,14 @@
+{
+  "name": "chaos-course",
+  "version": "1.0.0",
+  "description": "CHAOS COURSE - LAN multiplayer 3D obstacle-course party game (2-8 players, offline, zero npm dependencies)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "serve": "node server/server.js --open",
+    "test": "node tools/test-rules.js && node tools/test-multiplayer.js",
+    "test:rules": "node tools/test-rules.js",
+    "test:multiplayer": "node tools/test-multiplayer.js"
+  }
+}

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1446">
+<title>Chaos Course — LAN Party Game</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23ffd23f'/%3E%3Ccircle cx='24' cy='26' r='5' fill='%231b1446'/%3E%3Ccircle cx='40' cy='26' r='5' fill='%231b1446'/%3E%3Cpath d='M20 40 Q32 52 44 40' stroke='%231b1446' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="bg-sky"></div>
+<div id="clouds" aria-hidden="true"></div>
+
+<!-- ============================== MAIN MENU ============================== -->
+<section id="scr-menu" class="screen active">
+  <div class="menu-wrap">
+    <div class="logo">
+      <span class="logo-chaos">CHAOS</span>
+      <span class="logo-course">COURSE</span>
+      <span class="logo-sub">2–8 players · one Wi-Fi · zero chill</span>
+    </div>
+    <div class="menu-buttons">
+      <button class="btn btn-big btn-pink" id="btn-host">Host Game</button>
+      <button class="btn btn-big btn-blue" id="btn-join">Join Game</button>
+      <button class="btn btn-big btn-yellow" id="btn-howto">How to Play</button>
+      <button class="btn btn-big btn-ghost" id="btn-settings">Settings</button>
+    </div>
+    <div class="menu-foot">Works offline. No accounts, no installs, no internet needed.</div>
+  </div>
+</section>
+
+<!-- ============================== HOST SCREEN ============================== -->
+<section id="scr-host" class="screen">
+  <div class="panel">
+    <h2>Host a Game</h2>
+    <div class="host-status" id="host-status">Checking this PC…</div>
+    <div class="host-addresses" id="host-addresses"></div>
+    <div class="row">
+      <label class="field-label" for="host-name">Your name</label>
+      <input class="input" id="host-name" maxlength="14" placeholder="Enter your name" autocomplete="off">
+    </div>
+    <div class="picker-block">
+      <div class="field-label">Your character</div>
+      <div class="picker" id="host-picker"></div>
+    </div>
+    <div class="row btn-row">
+      <button class="btn btn-ghost" data-back>Back</button>
+      <button class="btn btn-pink" id="btn-create-lobby">Create Lobby</button>
+    </div>
+    <div class="form-error" id="host-error"></div>
+  </div>
+</section>
+
+<!-- ============================== JOIN SCREEN ============================== -->
+<section id="scr-join" class="screen">
+  <div class="panel">
+    <h2>Join a Game</h2>
+    <p class="hint">Ask the host for the address shown on their screen, for example <b>192.168.1.105:3000</b>.</p>
+    <div class="row two">
+      <div class="grow">
+        <label class="field-label" for="join-ip">Host IP address</label>
+        <input class="input" id="join-ip" inputmode="decimal" placeholder="192.168.1.105" autocomplete="off">
+      </div>
+      <div class="port-col">
+        <label class="field-label" for="join-port">Port</label>
+        <input class="input" id="join-port" inputmode="numeric" placeholder="3000" autocomplete="off">
+      </div>
+    </div>
+    <div class="row">
+      <label class="field-label" for="join-name">Your name</label>
+      <input class="input" id="join-name" maxlength="14" placeholder="Enter your name" autocomplete="off">
+    </div>
+    <div class="picker-block">
+      <div class="field-label">Your character</div>
+      <div class="picker" id="join-picker"></div>
+    </div>
+    <div class="row btn-row">
+      <button class="btn btn-ghost" data-back>Back</button>
+      <button class="btn btn-blue" id="btn-connect">Connect</button>
+    </div>
+    <div class="form-status" id="join-status"></div>
+    <div class="form-error" id="join-error"></div>
+  </div>
+</section>
+
+<!-- ============================== SETTINGS ============================== -->
+<section id="scr-settings" class="screen">
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="setting"><label for="set-music">Music volume <span id="set-music-val"></span></label><input type="range" id="set-music" min="0" max="100" step="5"></div>
+    <div class="setting"><label for="set-sfx">Sound effects volume <span id="set-sfx-val"></span></label><input type="range" id="set-sfx" min="0" max="100" step="5"></div>
+    <div class="setting"><label for="set-mute">Mute all audio</label><input type="checkbox" id="set-mute"></div>
+    <div class="setting"><label for="set-quality">Graphics quality</label>
+      <select id="set-quality" class="input small"><option value="low">Low (fastest phones)</option><option value="medium">Medium</option><option value="high">High</option></select>
+    </div>
+    <div class="setting"><label for="set-cam">Camera sensitivity <span id="set-cam-val"></span></label><input type="range" id="set-cam" min="0" max="100" step="5"></div>
+    <div class="setting"><label for="set-ctrl">Control sensitivity <span id="set-ctrl-val"></span></label><input type="range" id="set-ctrl" min="50" max="100" step="5"></div>
+    <div class="setting"><label for="set-touch">Touch controls</label>
+      <select id="set-touch" class="input small"><option value="auto">Auto</option><option value="on">Always on</option><option value="off">Off</option></select>
+    </div>
+    <div class="setting"><label for="set-layout">Mobile button layout</label>
+      <select id="set-layout" class="input small"><option value="right">Buttons on the right</option><option value="left">Buttons on the left (joystick right)</option></select>
+    </div>
+    <div class="row btn-row"><button class="btn btn-ghost" data-back>Back</button></div>
+  </div>
+</section>
+
+<!-- ============================== HOW TO PLAY ============================== -->
+<section id="scr-howto" class="screen">
+  <div class="panel wide">
+    <h2>How to Play</h2>
+    <div class="howto-grid">
+      <div class="howto-card">
+        <h3>Controls — Computer</h3>
+        <p><b>W A S D</b> / arrows: move</p>
+        <p><b>Space</b>: jump</p>
+        <p><b>Shift</b>: dive (lunge forward, then a short recovery)</p>
+        <p><b>E</b>: grab a nearby rival · press <b>Shift</b> while holding to throw them</p>
+        <p><b>F</b>: use your power-up</p>
+        <p><b>Q</b>: emote</p>
+        <p><b>Mouse</b>: turn the camera (move mouse or drag)</p>
+        <p><b>P / Esc</b>: pause menu</p>
+      </div>
+      <div class="howto-card">
+        <h3>Controls — Phone</h3>
+        <p><b>Left thumb</b>: floating joystick</p>
+        <p><b>Right thumb</b>: JUMP, DIVE, GRAB, POWER and EMOJI buttons</p>
+        <p>Grab a rival, then tap <b>DIVE</b> to throw them. Tap <b>POWER</b> to use a held power-up.</p>
+        <p>You can switch the button side in Settings.</p>
+      </div>
+      <div class="howto-card">
+        <h3>The Match</h3>
+        <p>A match is 1–5 rounds (3 by default), each on a random challenge.</p>
+        <p><b>Races</b> (The Gauntlet, Slippery Business, Don't Look Down): reach the finish line. Falling sends you back to the last checkpoint.</p>
+        <p><b>Survival</b> (Last One Standing, Rolling Disaster, Spin Cycle): stay on the arena. Last one left wins.</p>
+        <p>Rounds end when everyone finishes, one player is left, or time runs out.</p>
+      </div>
+      <div class="howto-card">
+        <h3>Points</h3>
+        <p>1st 100 · 2nd 75 · 3rd 55 · 4th 40 · 5th 30 · 6th 20 · 7th 10 · 8th 5</p>
+        <p><b>+10</b> no-fall bonus · <b>+5</b> mode achievement · <b>+5</b> hidden bonus area</p>
+        <p>Each challenge has a secret achievement and a hidden bonus spot. Look around!</p>
+      </div>
+      <div class="howto-card">
+        <h3>Power-ups (host can turn them off)</h3>
+        <p><b>Speed Boost</b>: faster for 4 seconds.</p>
+        <p><b>Shield</b>: blocks one hit.</p>
+        <p><b>Punch</b>: knocks nearby rivals away.</p>
+        <p><b>Banana Trap</b>: drop it and watch rivals slip.</p>
+      </div>
+      <div class="howto-card">
+        <h3>Joining</h3>
+        <p>1. Use the same Wi-Fi as the host.</p>
+        <p>2. Open the host's address in Chrome, Edge or Safari.</p>
+        <p>3. Enter a name, pick a character, press Ready in the lobby.</p>
+      </div>
+    </div>
+    <div class="row btn-row"><button class="btn btn-ghost" data-back>Back</button></div>
+  </div>
+</section>
+
+<!-- ============================== LOBBY ============================== -->
+<section id="scr-lobby" class="screen">
+  <div class="lobby-wrap">
+    <header class="lobby-head">
+      <div class="lobby-title">
+        <span class="logo-chaos small">CHAOS</span><span class="logo-course small">COURSE</span>
+        <span class="lobby-sub">Lobby</span>
+      </div>
+      <div class="lobby-meta">
+        <span class="chip" id="lobby-count">1 / 8 players</span>
+        <span class="chip" id="lobby-conn">Connected</span>
+      </div>
+    </header>
+    <div class="lobby-body">
+      <div class="lobby-players">
+        <div class="section-title">Players <span id="lobby-readycount"></span></div>
+        <div id="lobby-list" class="player-list"></div>
+      </div>
+      <div class="lobby-side">
+        <div class="card">
+          <div class="section-title">Your character</div>
+          <div class="picker" id="lobby-picker"></div>
+        </div>
+        <div class="card" id="lobby-settings-card">
+          <div class="section-title">Match settings <span class="host-only-tag">host only</span></div>
+          <div class="setting-row"><label for="cfg-rounds">Rounds</label>
+            <select id="cfg-rounds" class="input small"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+          <div class="setting-row"><label for="cfg-difficulty">Difficulty</label>
+            <select id="cfg-difficulty" class="input small"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></div>
+          <div class="setting-row"><label for="cfg-collisions">Player collisions</label><input type="checkbox" id="cfg-collisions"></div>
+          <div class="setting-row"><label for="cfg-powerups">Power-ups</label><input type="checkbox" id="cfg-powerups"></div>
+          <div class="setting-row"><label for="cfg-selection">Challenges</label>
+            <select id="cfg-selection" class="input small"><option value="random">Random</option><option value="manual">Manual</option></select></div>
+          <div id="cfg-manual" class="manual-modes hidden"></div>
+        </div>
+        <div class="lobby-actions">
+          <button class="btn btn-green" id="btn-ready">I'm Ready!</button>
+          <button class="btn btn-pink" id="btn-start" disabled>Start Match</button>
+          <button class="btn btn-ghost" id="btn-leave-lobby">Leave Lobby</button>
+        </div>
+        <div class="form-error" id="lobby-error"></div>
+        <div class="lobby-hint" id="lobby-hint"></div>
+      </div>
+    </div>
+  </div>
+  <canvas id="lobby-preview" class="lobby-preview"></canvas>
+</section>
+
+<!-- ============================== GAME ============================== -->
+<section id="scr-game" class="screen game-screen">
+  <canvas id="game-canvas"></canvas>
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-box hud-mode"><span id="hud-round">Round 1/3</span><b id="hud-mode">The Gauntlet</b></div>
+      <div class="hud-box hud-timer"><span>Time</span><b id="hud-time">1:40</b></div>
+      <div class="hud-box hud-objective"><span>Objective</span><b id="hud-objective">Race to the finish!</b></div>
+    </div>
+    <div class="hud-left">
+      <div class="hud-box hud-place"><span id="hud-place-label">Position</span><b id="hud-place">1st</b><span id="hud-alive">8 in</span></div>
+      <div class="hud-box hud-score"><span>Total score</span><b id="hud-score">0</b></div>
+      <div class="hud-power hidden" id="hud-power"><span>Power-up</span><b id="hud-power-name">—</b><small id="hud-power-hint">Press F / POWER</small></div>
+    </div>
+    <div class="hud-center" id="hud-center"></div>
+    <div id="hud-intro" class="hud-intro hidden"></div>
+    <div id="hud-toast" class="hud-toast hidden"></div>
+  </div>
+  <div id="touch-ui" class="touch-ui hidden">
+    <div id="touch-stick" class="touch-stick"></div>
+    <div class="touch-buttons" id="touch-buttons">
+      <button class="tbtn tbtn-jump" data-act="jump">JUMP</button>
+      <button class="tbtn tbtn-dive" data-act="dive">DIVE</button>
+      <button class="tbtn tbtn-grab" data-act="grab">GRAB</button>
+      <button class="tbtn tbtn-power" data-act="use" id="tbtn-power">POWER</button>
+      <button class="tbtn tbtn-emote" data-act="emote">☺</button>
+    </div>
+  </div>
+  <button id="btn-pause" class="btn-pause" title="Pause">⏸</button>
+  <div id="pause-menu" class="overlay hidden">
+    <div class="panel small-panel">
+      <h2>Paused</h2>
+      <div class="setting"><label for="pause-music">Music</label><input type="range" id="pause-music" min="0" max="100" step="5"></div>
+      <div class="setting"><label for="pause-sfx">Sound effects</label><input type="range" id="pause-sfx" min="0" max="100" step="5"></div>
+      <div class="row btn-row">
+        <button class="btn btn-green" id="btn-resume">Resume</button>
+        <button class="btn btn-ghost" id="btn-leave-game">Leave Game</button>
+      </div>
+    </div>
+  </div>
+  <div id="round-results" class="overlay hidden">
+    <div class="panel wide results-panel">
+      <h2 id="rr-title">Round 1 results</h2>
+      <div id="rr-ach" class="rr-ach"></div>
+      <div id="rr-list" class="rr-list"></div>
+      <div class="rr-foot">
+        <span id="rr-next"></span>
+        <button class="btn btn-pink hidden" id="btn-next-round">Next Round ▶</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== FINAL RESULTS ============================== -->
+<section id="scr-results" class="screen">
+  <div class="panel wide results-panel">
+    <div id="res-winner" class="winner-banner">Winner!</div>
+    <h2>Final Standings</h2>
+    <div id="res-list" class="res-list"></div>
+    <div class="row btn-row">
+      <button class="btn btn-ghost" id="btn-res-lobby">Return to Lobby</button>
+      <button class="btn btn-pink" id="btn-play-again">Play Again</button>
+      <button class="btn btn-blue hidden" id="btn-res-continue">Next Round ▶</button>
+    </div>
+    <div class="form-error" id="res-error"></div>
+    <div class="lobby-hint" id="res-hint"></div>
+  </div>
+</section>
+
+<!-- ============================== RECONNECT ============================== -->
+<div id="reconnect" class="overlay hidden">
+  <div class="panel small-panel">
+    <h2 id="rc-title">Connection lost</h2>
+    <p id="rc-text">Trying to reconnect to the host…</p>
+    <div class="row btn-row">
+      <button class="btn btn-blue" id="btn-rc-retry">Retry now</button>
+      <button class="btn btn-ghost" id="btn-rc-menu">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+<div id="boot-error" class="boot-error hidden"></div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
