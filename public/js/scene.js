@@ -4,6 +4,7 @@
 import * as THREE from '/vendor/three.module.min.js';
 import { evalDynamic } from '/shared/obstacles.js';
 import { C } from '/shared/constants.js';
+import { createSky, setSkyTheme, applySurfaceShader, makeShieldMaterial } from './shaders.js';
 
 const POWER_HEX = { speed: 0xffd23f, shield: 0x27c2ff, punch: 0xff5a5f, banana: 0xffe066 };
 const EMOTE_TEX = {};
@@ -94,8 +95,8 @@ function buildAccessory(type) {
 export function buildCharacter(colorHex, accessory, name) {
   const group = new THREE.Group();
   const col = new THREE.Color(colorHex).getHex();
-  const bodyMat = makeMat(col, { rough: 0.65 });
-  const skinMat = makeMat(new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.25).getHex(), { rough: 0.65 });
+  const bodyMat = applySurfaceShader(makeMat(col, { rough: 0.65 }), { detail: 0.06, rim: 0.35, rimColor: new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.55).getHex() });
+  const skinMat = applySurfaceShader(makeMat(new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.25).getHex(), { rough: 0.65 }), { detail: 0.04, rim: 0.3, rimColor: 0xffffff });
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), bodyMat);
   body.scale.set(1, 1.1, 0.95); body.position.y = 0.6; body.castShadow = true;
   group.add(body);
@@ -132,11 +133,10 @@ export function buildCharacter(colorHex, accessory, name) {
     label.position.set(0, 2.15, 0);
     group.add(label);
   }
-  // shield bubble
-  const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 12), new THREE.MeshStandardMaterial({
-    color: 0x66e0ff, transparent: true, opacity: 0.32, roughness: 0.1, emissive: 0x2288ff, emissiveIntensity: 0.35,
-  }));
+  // shield bubble (fresnel shader)
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.85, 24, 16), makeShieldMaterial());
   bubble.position.y = 0.85; bubble.visible = false;
+  bubble.renderOrder = 15;
   group.add(bubble);
   return {
     group, body, head, bubble, label, acc,
@@ -144,6 +144,7 @@ export function buildCharacter(colorHex, accessory, name) {
     setCosmetic(color, accessory, name) {
       const c = new THREE.Color(color).getHex();
       bodyMat.color.setHex(c); a1.material = bodyMat; a2.material = bodyMat;
+      if (bodyMat.userData.rimUniform) bodyMat.userData.rimUniform.value.set(new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55));
       skinMat.color.set(new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.25));
       group.remove(acc);
       acc = buildAccessory(accessory || 'none');
@@ -196,8 +197,13 @@ export class GameScene {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', alpha: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0x000000, 0);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xcfd8ff, 60, 150);
+    this.sky = createSky();
+    this.scene.add(this.sky);
+    this.shaderMats = [];
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
     this.hemi = new THREE.HemisphereLight(0xeaf4ff, 0x6a5a9a, 1.15);
     this.scene.add(this.hemi);
@@ -243,6 +249,7 @@ export class GameScene {
     this.sun.castShadow = shadows;
     if (q === 'high') this.sun.shadow.mapSize.set(2048, 2048);
     else this.sun.shadow.mapSize.set(1024, 1024);
+    if (this.sky) this.sky.material.uniforms.uClouds.value = q === 'low' ? 0 : 1;
     if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     this.onResize();
   }
@@ -270,10 +277,19 @@ export class GameScene {
     this.checkFlags = [];
     this.prevPos.clear();
     this.camInit = false;
+    this.shaderMats = [];
   }
 
   _box(w, h, d, color, opts = {}) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), makeMat(color, opts));
+    const mat = makeMat(color, opts);
+    applySurfaceShader(mat, {
+      detail: opts.detail == null ? 0.24 : opts.detail,
+      rim: opts.rim == null ? 0.05 : opts.rim,
+      rimColor: opts.rimColor == null ? 0xffffff : opts.rimColor,
+      ice: !!opts.ice,
+    });
+    this.shaderMats.push(mat);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.castShadow = opts.noShadow !== true;
     m.receiveShadow = true;
     return m;
@@ -286,21 +302,30 @@ export class GameScene {
     const th = map.theme;
     const world = this.world;
 
+    // ---- sky + fog colors follow the map theme
+    setSkyTheme(this.sky, th.sky[0], th.sky[1]);
+    this.scene.fog.color.set(th.sky[1]);
+    this.sky.material.uniforms.uClouds.value = this.quality === 'low' ? 0 : 1;
+
     // ---- static platforms
+    const rimByKind = { ice: [0.45, 0xbfeaff], goal: [0.35, th.accent], bonus: [0.3, 0xff6bd6], safe: [0.18, 0xffd23f] };
     map.static.forEach((s, i) => {
       let color = i % 2 ? th.top : th.top2;
       if (s.kind === 'ice') color = '#bfeaff';
       else if (s.kind === 'safe') color = '#ffd23f';
       else if (s.kind === 'bonus') color = '#ff6bd6';
       else if (s.kind === 'goal') color = th.accent;
-      const mesh = this._box(s.w, s.h, s.d, color);
+      const rk = rimByKind[s.kind] || [0.06, 0xffffff];
+      const mesh = this._box(s.w, s.h, s.d, color, { ice: s.kind === 'ice', rim: rk[0], rimColor: rk[1] });
       mesh.position.set(s.x, s.y - s.h / 2, s.z);
       world.add(mesh);
       // floating island underside for larger platforms
       if (s.w >= 2.4 && s.d >= 2.4) {
         const cr = Math.min(s.w, s.d) * 0.36;
         const ch = 2.4 + s.h;
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(cr, ch, 4), makeMat(shade(color, 0.62), { flat: true }));
+        const coneMat = applySurfaceShader(makeMat(shade(color, 0.62), { flat: true }), { detail: 0.2, rim: 0 });
+        this.shaderMats.push(coneMat);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(cr, ch, 4), coneMat);
         cone.rotation.y = Math.PI / 4;
         cone.position.set(s.x, s.y - s.h - ch / 2 + 0.02, s.z);
         world.add(cone);
@@ -352,6 +377,7 @@ export class GameScene {
       const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffaa00, emissiveIntensity: 0.7, roughness: 0.3, flatShading: true }));
       star.position.set(b.x, b.y + 1.1, b.z);
       world.add(star);
+      star.material.emissiveIntensity = 0.9;
       this.bonus = star;
     }
 
@@ -567,6 +593,13 @@ export class GameScene {
     const map = this.map;
     if (!map) return;
 
+    // shader time
+    if (this.sky) this.sky.material.uniforms.uTime.value = time;
+    for (let i = 0; i < this.shaderMats.length; i++) {
+      const tU = this.shaderMats[i].userData.timeUniform;
+      if (tU) tU.value = time;
+    }
+
     // clouds drift
     for (const c of this.clouds) {
       c.g.position.x = c.baseX + time * c.speed;
@@ -707,6 +740,7 @@ export class GameScene {
         p.char.bubble.rotation.y = time * 1.5;
         const s = 1 + Math.sin(time * 5) * 0.04;
         p.char.bubble.scale.set(s, s, s);
+        if (p.char.bubble.material.uniforms) p.char.bubble.material.uniforms.uTime.value = time;
       }
       // blink while invulnerable after a respawn
       if ((pv.flags & 512) !== 0 && g.visible) g.visible = Math.floor(time * 16) % 2 === 0;
@@ -745,6 +779,7 @@ export class GameScene {
     this.camera.position.set(camX, camY, camZ);
     this.camLook.set(this.camTarget.x + fx * 1.8, this.camTarget.y + 0.2, this.camTarget.z + fz * 1.8);
     this.camera.lookAt(this.camLook);
+    if (this.sky) this.sky.position.copy(this.camera.position);
 
     // sun follows the camera target so shadows stay sharp
     this.sun.position.set(this.camTarget.x + 12, this.camTarget.y + 24, this.camTarget.z + 8);
@@ -762,6 +797,8 @@ export class LobbyPreview {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8877cc, 1.3));
